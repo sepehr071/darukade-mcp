@@ -58,7 +58,7 @@ async def test_live_home_brand_profile(client):
     h = (await client.call_tool("dr_home", {})).structured_content
     assert len(h["sections"]) >= 3 and h["sections"][0]["groups"][0]["products"][0]["price"]
     b = (await client.call_tool("dr_brands", {"id": 315})).structured_content
-    assert b["name"] == "الارو" and b["products"] > 20 and b["categories"]
+    assert b["id"] == 315 and "الارو" in b["name"] and b["products"] > 20 and b["categories"]
 
 
 async def test_live_articles_then_article(client):

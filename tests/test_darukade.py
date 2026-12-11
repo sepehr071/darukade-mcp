@@ -56,6 +56,22 @@ async def test_api_calls_send_the_headers_of_the_sites_own_fetch(client, api):
     assert h["referer"] == "https://darukade.com/" and "origin" not in h and h["accept-language"].startswith("fa-IR")
 
 
+async def test_brand_follows_canonical_redirect(client, api):
+    api["/brands/x-315"] = lambda request: httpx.Response(308, headers={"location": "/brands/ellaro-315?p=1"})
+    api["/brands/ellaro-315"] = page("brand_page.json")
+    result = await client.call_tool("dr_brands", {"id": 315})
+    assert not result.is_error, result.content[0].text
+    assert result.structured_content["id"] == 315
+    assert api.calls[-1].url.params["p"] == "1"
+
+
+async def test_brand_refuses_redirect_to_another_host(client, api):
+    api["/brands/x-315"] = lambda request: httpx.Response(308, headers={"location": "https://example.com/brands/315"})
+    result = await client.call_tool("dr_brands", {"id": 315})
+    assert result.is_error and "unexpected origin" in result.content[0].text
+    assert len(api.calls) == 1
+
+
 async def test_search_builds_the_sites_filter_params(client, api):
     api[LIST] = listing("list_search.json")
     r = (

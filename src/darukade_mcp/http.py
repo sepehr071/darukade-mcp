@@ -48,6 +48,7 @@ JSON_HEADERS = {
 MAX_CONCURRENCY = 3
 JITTER = (0.1, 0.4)  # seconds before each uncached call
 MAX_RETRIES = 2
+MAX_REDIRECTS = 3
 MAX_RETRY_WAIT = 10  # cap for Retry-After and backoff, seconds
 CACHE_TTL = 120  # seconds; prices and stock change slowly
 CACHE_MAX = 64
@@ -218,10 +219,17 @@ async def _send(client, limit, url, query, headers, host) -> tuple[httpx.Respons
 
 async def _request(url, query, headers, host) -> tuple[httpx.Response, bytes]:
     client, limit = _get_client()
-    r, content = await _send(client, limit, url, query, headers, host)
-    if r.status_code in (403, 429):
-        _next_proxy(client)  # blocked: try the next proxy on the following call
-    return r, content
+    for _ in range(MAX_REDIRECTS + 1):
+        r, content = await _send(client, limit, url, query, headers, host)
+        if r.next_request is None:
+            if r.status_code in (403, 429):
+                _next_proxy(client)  # blocked: try the next proxy on the following call
+            return r, content
+        target = r.next_request.url
+        if target.scheme != "https" or target.host != host or target.port not in (None, 443) or target.userinfo:
+            raise ApiError(f"{host} redirected to an unexpected origin; refused.", r.status_code)
+        url, query = str(target), None
+    raise ApiError(f"{host} sent too many redirects.", r.status_code)
 
 
 async def _read_capped(r: httpx.Response, host: str) -> bytes:
