@@ -1,6 +1,6 @@
 [project]
 name = "darukade-mcp"
-version = "0.2.1"
+version = "0.2.2"
 description = "Unofficial read-only MCP server for Darukade (darukade.com), an Iranian online pharmacy: search products, prices, ingredients, usage, reviews."
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -23,7 +23,7 @@ dependencies = [
     "mcp>=2.2,<3",
     "httpx>=0.27",
     "httpx-curl-cffi>=0.1.5",
-    "curl-cffi>=0.16.3",
+    "curl-cffi>=0.16.3,<0.17.1",
 ]
 
 [project.urls]
